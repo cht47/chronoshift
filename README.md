@@ -9,11 +9,26 @@ Built as a Progressive Web App (PWA): open it in the browser, install it to your
 👉 **Use it now:** https://cht47.github.io/chronoshift/
 
 <p align="center">
-  <img src="screenshots/track-time.jpg" alt="Track time with a running task" width="160">
-  <img src="screenshots/work-time.jpg" alt="Work time with weekly overview, overtime and vacation left" width="160">
-  <img src="screenshots/calendar.jpg" alt="Calendar with day details" width="160">
-  <img src="screenshots/settings.jpg" alt="Settings" width="160">
-  <img src="screenshots/vacation.jpg" alt="Vacation account and public holidays" width="160">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="screenshots/track-time-dark.jpg">
+    <img src="screenshots/track-time-light.jpg" alt="Track time with a running task" width="160">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="screenshots/work-time-dark.jpg">
+    <img src="screenshots/work-time-light.jpg" alt="Work time with weekly overview, overtime, vacation left and types of work time" width="160">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="screenshots/calendar-dark.jpg">
+    <img src="screenshots/calendar-light.jpg" alt="Calendar with home office quota and day details" width="160">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="screenshots/settings-dark.jpg">
+    <img src="screenshots/settings-light.jpg" alt="Settings" width="160">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="screenshots/vacation-dark.jpg">
+    <img src="screenshots/vacation-light.jpg" alt="Vacation account and public holidays" width="160">
+  </picture>
 </p>
 
 ## ✨ Features

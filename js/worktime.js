@@ -212,7 +212,7 @@ function breakText(entry, stats) {
     const duration = fmtDur(Math.round((manualBreak.endMs - manualBreak.startMs) / 60000));
     return t("worktime.breakManual", { duration, from: entry.breakStart, to: entry.breakEnd });
   }
-  if (!stats) return t(state.settings.autoBreakEnabled ? "worktime.breakAutoOpen" : "worktime.noBreak");
+  if (!stats) return t(state.settings.autoBreakEnabled && entry.workType !== "onCall" ? "worktime.breakAutoOpen" : "worktime.noBreak");
   if (stats.breakMin > 0) return t("worktime.breakAuto", { duration: fmtDur(stats.breakMin) });
   return t("worktime.noBreak");
 }

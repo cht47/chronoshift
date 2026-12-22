@@ -412,13 +412,14 @@ function bindQuotaSwitch(container, key) {
 bindQuotaSwitch(quotaKindSwitch, "quotaKind");
 bindQuotaSwitch(quotaBasisSwitch, "quotaBasis");
 
-// Not written back while typing, like the other number fields
+// Not written back while typing, like the other number fields; afterwards the field shows the saved value,
+// a whole number from 1 to 99
 setQuotaPercent.addEventListener("input", () => {
-  const percent = Number(setQuotaPercent.value);
-  if (!Number.isInteger(percent) || percent < 1 || percent > 99) return;
-  state.settings.quotaPercent = percent;
+  if (!setQuotaPercent.value) return;
+  state.settings.quotaPercent = Math.min(99, Math.max(1, Math.round(Number(setQuotaPercent.value))));
   saveSettings();
 });
+setQuotaPercent.addEventListener("change", renderQuota);
 
 // ----- Vacation account -----
 // Days and carry-over are entered by hand for each year, because the rules differ between countries and employers.

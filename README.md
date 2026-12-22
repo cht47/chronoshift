@@ -23,7 +23,7 @@ Built as a Progressive Web App (PWA): open it in the browser, install it to your
 - Live timer while a task is running – it keeps running even if you close the app
 - Shows today's tasks and the most recent earlier ones (2 by default, adjustable under *Settings → Lists*); older entries are in the calendar
 - The description of a finished task can be changed afterwards; its times stay as recorded
-- Transfer a finished task to work time, e.g. an on-call job: the form is filled in for you to check, the task stays and is marked as transferred
+- Transfer a finished task of less than 24 hours to work time, e.g. an on-call job: the form is filled in for you to check, the task stays and is marked as transferred
 - Made for quick use, e.g. logging on-call jobs or project time
 
 ### 💼 Work time
@@ -32,7 +32,7 @@ Built as a Progressive Web App (PWA): open it in the browser, install it to your
 - Breaks either entered manually (exact from–to times) or deducted automatically
 - Configurable automatic break rules that add up (default as required by German law: 30 min for more than 6 h, another 15 min for more than 9 h)
 - Types of work time: office, home office, business trip, training and on-call
-- Several entries per day, e.g. office in the morning and home office in the afternoon: the break rules apply once to the whole day, and the gap between two entries counts as a break, so only the missing rest is deducted (from the longest entry). The time before and after an on-call entry is no break. Entries saved before version 1.1.10 keep their break per entry until you edit them
+- Several entries per day, e.g. office in the morning and home office in the afternoon: the break rules apply once to the whole day, and the gap between two entries counts as a break, so only the missing rest is deducted (from the longest entry). An entry of more than 6 hours always keeps its own break, e.g. when you work again in the evening. On-call entries never have an automatic break and do not affect the breaks of other entries. Days saved before version 1.1.10 keep their break per entry until you add or edit an entry on them
 - Night shifts across midnight are supported
 - Absences (vacation, half-day vacation, sick leave, public holiday, a day off from your employer such as 24 and 31 December) for a single day or a date range; they count towards the daily target
 - Overlapping entries can be saved (e.g. while correcting times), but are highlighted in red and not counted twice in the weekly total

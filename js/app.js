@@ -71,7 +71,8 @@ function checkDayChange() {
   const wtDate = $("wtDate");
   const abFrom = $("abFrom");
   const abTo = $("abTo");
-  if (state.editingWorkId === null && wtDate.value === previous) wtDate.value = today;
+  // A task being transferred keeps its own day
+  if (state.editingWorkId === null && state.transferTaskId === null && wtDate.value === previous) wtDate.value = today;
   if (state.editingAbsenceId === null && abFrom.value === previous && abTo.value === previous) {
     abFrom.value = today;
     abTo.value = today;

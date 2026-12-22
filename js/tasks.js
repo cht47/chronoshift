@@ -128,8 +128,11 @@ function editTask(entry) {
   taskEditInput.value = entry.task;
   $("taskEditMeta").textContent = `${taskTimeRange(entry)} · ${fmtDur(entry.durationMin)}`;
   const transferred = isTransferred(entry);
-  taskTransferBtn.hidden = transferred;
-  taskTransferHint.hidden = !transferred;
+  // A work time entry covers less than 24 hours
+  const tooLong = entry.durationMin >= 24 * 60;
+  taskTransferBtn.hidden = transferred || tooLong;
+  taskTransferHint.hidden = !taskTransferBtn.hidden;
+  taskTransferHint.textContent = t(transferred ? "tasks.transferredHint" : "tasks.transferTooLong");
   taskEditModal.showModal();
 }
 

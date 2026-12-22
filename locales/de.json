@@ -34,7 +34,8 @@
     "missingDescription": "Bitte gib eine Task-Beschreibung ein!",
     "transfer": "In Arbeitszeit übertragen",
     "transferred": "übertragen",
-    "transferredHint": "In Arbeitszeit übertragen."
+    "transferredHint": "In Arbeitszeit übertragen.",
+    "transferTooLong": "Länger als 24 Stunden, bitte die Arbeitszeit von Hand eintragen."
   },
   "worktime": {
     "thisWeek": "Diese Woche",
@@ -169,7 +170,7 @@
     "restHint": "Die Ruhezeit steht im Tab „Arbeitszeit“. Ausschalten, wenn in deinem Land keine Ruhezeit-Regel gilt.",
     "breaks": "Pausen",
     "breaksAuto": "Pause automatisch abziehen",
-    "breaksHint": "Regeln addieren sich, wenn mehrere Schwellen überschritten werden. Bei manuell eingetragener Pause entfällt der automatische Abzug. Lücken zwischen mehreren Einträgen eines Tages zählen als Pause.",
+    "breaksHint": "Regeln addieren sich, wenn mehrere Schwellen überschritten werden. Bei manuell eingetragener Pause entfällt der automatische Abzug. Lücken zwischen mehreren Einträgen eines Tages zählen als Pause, ein Eintrag über 6 Stunden behält seine eigene Pause. Bei Rufbereitschaft wird nie automatisch eine Pause abgezogen.",
     "ruleFrom": "ab",
     "ruleHoursAria": "ab Stunden",
     "ruleMinutesAria": "Minuten Pause",

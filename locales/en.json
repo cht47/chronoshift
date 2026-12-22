@@ -34,7 +34,8 @@
     "missingDescription": "Please enter a task description.",
     "transfer": "Transfer to work time",
     "transferred": "transferred",
-    "transferredHint": "Transferred to work time."
+    "transferredHint": "Transferred to work time.",
+    "transferTooLong": "Longer than 24 hours, please enter the work time by hand."
   },
   "worktime": {
     "thisWeek": "This week",
@@ -169,7 +170,7 @@
     "restHint": "The rest period is shown in the “Work time” tab. Turn it off if no rest period rule applies in your country.",
     "breaks": "Breaks",
     "breaksAuto": "Deduct breaks automatically",
-    "breaksHint": "Rules add up when several thresholds are exceeded. If a break is entered manually, nothing is deducted automatically. Gaps between several entries of a day count as a break.",
+    "breaksHint": "Rules add up when several thresholds are exceeded. If a break is entered manually, nothing is deducted automatically. Gaps between several entries of a day count as a break; an entry of more than 6 hours keeps its own break. No break is ever deducted automatically from on-call entries.",
     "ruleFrom": "from",
     "ruleHoursAria": "from hours",
     "ruleMinutesAria": "Break minutes",

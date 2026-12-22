@@ -28,37 +28,39 @@ function autoBreakMin(grossMin) {
   return breakRules.reduce((sum, r) => (grossMin > r.hours * 60 ? sum + (Number(r.minutes) || 0) : sum), 0);
 }
 
+// More than 6 hours of work in one piece always need a break of their own (§ 4 ArbZG)
+const LONG_BLOCK_MIN = 6 * 60;
+
 // Automatic breaks of days with several entries, e.g. office in the morning and home office in the afternoon.
-// The rules apply once to all work time of the day; the time between two entries is already a break, so only
-// the missing rest is deducted, from the longest entry. The time before and after an on-call job is no break.
-// A break entered by hand on that day replaces the automatic one. Entries without a kind (saved before
-// 1.1.10) are left out and keep their break per entry, so older totals do not change.
-// Returns a Map of entry ID -> minutes.
+// The rules apply once to all work time of the day. An entry of more than 6 hours keeps its own break; for the
+// rest, the time between the entries is already a break, so only what is still missing is deducted, from the
+// longest entry. A break entered by hand replaces the automatic one. On-call jobs never have an automatic
+// break and do not affect the breaks of other entries.
+// Days on which no entry has a kind (saved before 1.1.10) are left out and keep their break per entry, so older
+// totals do not change. Returns a Map of entry ID -> minutes.
 function dayBreaks(work, overlaps) {
+  const breaks = new Map();
   const days = new Map();
   for (const e of work) {
-    if (!e.workType || !isCounted(e, overlaps)) continue;
-    if (!days.has(e.date)) days.set(e.date, []);
-    days.get(e.date).push({ entry: e, ...worktimeRange(e) });
+    if (e.workType === "onCall") breaks.set(e.id, 0);
+    else if (isCounted(e, overlaps)) {
+      const { startMs, endMs } = worktimeRange(e);
+      if (!days.has(e.date)) days.set(e.date, []);
+      days.get(e.date).push({ entry: e, startMs, endMs, min: Math.round((endMs - startMs) / 60000), manual: !!worktimeBreakRange(e) });
+    }
   }
-  const breaks = new Map();
   for (const items of days.values()) {
-    if (items.length < 2) continue;
+    if (items.length < 2 || !items.some((item) => item.entry.workType)) continue;
     items.sort((a, b) => a.startMs - b.startMs);
-    const isOnCall = (item) => item.entry.workType === "onCall";
-    let workMs = 0;
-    let gapMs = 0;
-    items.forEach((item, i) => {
-      workMs += item.endMs - item.startMs;
-      const next = items[i + 1];
-      if (next && !isOnCall(item) && !isOnCall(next)) gapMs += next.startMs - item.endMs;
-      breaks.set(item.entry.id, 0);
-    });
-    if (items.some((item) => worktimeBreakRange(item.entry))) continue;
-    const regular = items.filter((item) => !isOnCall(item));
-    const longest = (regular.length ? regular : items).reduce((a, b) => (b.endMs - b.startMs > a.endMs - a.startMs ? b : a));
-    const missing = autoBreakMin(Math.round(workMs / 60000)) - Math.round(gapMs / 60000);
-    breaks.set(longest.entry.id, Math.max(0, missing));
+    for (const { entry, min, manual } of items) breaks.set(entry.id, !manual && min > LONG_BLOCK_MIN ? autoBreakMin(min) : 0);
+    if (items.some((item) => item.manual)) continue;
+
+    const workMin = items.reduce((sum, item) => sum + item.min, 0);
+    const own = items.reduce((sum, item) => sum + breaks.get(item.entry.id), 0);
+    const gaps = Math.round((items.at(-1).endMs - items[0].startMs) / 60000) - workMin;
+    const missing = autoBreakMin(workMin) - own - gaps;
+    const longest = items.reduce((a, b) => (b.min > a.min ? b : a)).entry.id;
+    if (missing > 0) breaks.set(longest, breaks.get(longest) + missing);
   }
   return breaks;
 }

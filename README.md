@@ -23,6 +23,7 @@ Built as a Progressive Web App (PWA): open it in the browser, install it to your
 - Live timer while a task is running – it keeps running even if you close the app
 - Shows today's tasks and the most recent earlier ones (2 by default, adjustable under *Settings → Lists*); older entries are in the calendar
 - The description of a finished task can be changed afterwards; its times stay as recorded
+- Transfer a finished task to work time, e.g. an on-call job: the form is filled in for you to check, the task stays and is marked as transferred
 - Made for quick use, e.g. logging on-call jobs or project time
 
 ### 💼 Work time
@@ -30,10 +31,12 @@ Built as a Progressive Web App (PWA): open it in the browser, install it to your
 - Don't know yet when you'll finish? Leave the end open for today: the entry is highlighted in red, only counted once the end is entered, and a banner at the top reminds you of it
 - Breaks either entered manually (exact from–to times) or deducted automatically
 - Configurable automatic break rules that add up (default as required by German law: 30 min for more than 6 h, another 15 min for more than 9 h)
+- Types of work time: office, home office, business trip, training and on-call
+- Several entries per day, e.g. office in the morning and home office in the afternoon: the break rules apply once to the whole day, and the gap between two entries counts as a break, so only the missing rest is deducted (from the longest entry). The time before and after an on-call entry is no break. Entries saved before version 1.1.10 keep their break per entry until you edit them
 - Night shifts across midnight are supported
 - Absences (vacation, half-day vacation, sick leave, public holiday, a day off from your employer such as 24 and 31 December) for a single day or a date range; they count towards the daily target
 - Overlapping entries can be saved (e.g. while correcting times), but are highlighted in red and not counted twice in the weekly total
-- The list shows the last and the next 7 days (adjustable under *Settings → Lists*); entries with an error always stay visible
+- The list shows the last and the next 7 days (adjustable separately under *Settings → Lists*); entries with an error always stay visible
 - Weekly overview with progress bar: actual hours vs. weekly target and the difference
 - Optional overtime account: enter your balance on a given date (e.g. the monthly carry-over from your employer), the app keeps it up to date and shows a forecast including days you already planned
 - Difference to the daily target for each day; work on days off counts entirely as overtime
@@ -54,12 +57,13 @@ Built as a Progressive Web App (PWA): open it in the browser, install it to your
 ### 📅 Calendar
 - Monthly overview with markers for tasks, work time and errors (overlapping work time entries or an open end)
 - Monthly totals of work time and tasks below the calendar
+- Optional home office quota per month as an upper or lower limit, e.g. at most 60 %, measured in hours or days: shows your share and how much office or home office is still needed or possible. Everything except home office counts as office, absences are left out; measured in days, a mixed day counts half each and on-call entries are left out
 - Tap a day to see its entries, delete them or edit work time; an empty day has a button to add an entry for it
 
 ### ⚙️ Settings
 - Light, dark or system theme
 - German and English, following the device language by default
-- Lists: how many earlier tasks and how many days of work time are shown
+- Lists: how many earlier tasks and how many past and coming days of work time are shown
 - Converter between hours and minutes and decimal hours in both directions (e.g. 6 h 03 min = 6.05 h), for time recording systems that use decimal hours
 - Weekly hours and work days Mon–Sun (daily target is calculated)
 - Backup and restore of all tasks, work time, absences and settings as a JSON file; a reminder pops up at startup if there was no backup for 30 days (and then again every 30 days)

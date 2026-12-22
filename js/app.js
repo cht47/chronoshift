@@ -39,6 +39,8 @@ export function switchView(view) {
   // Every tab change, including a tap on "Settings" itself, leads back to the settings overview
   closeSettingsPage();
   state.currentView = view;
+  // Position of the highlight behind the active tab
+  $("navInner").style.setProperty("--tab", VIEWS.indexOf(view));
   VIEWS.forEach((v) => {
     $("view-" + v).hidden = v !== view;
     if (v === view) $("tab-" + v).setAttribute("aria-current", "page");

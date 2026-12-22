@@ -31,13 +31,17 @@
     "editTitle": "Task bearbeiten",
     "deleteAria": "Task löschen",
     "confirmDelete": "Task „{name}“ vom {date} löschen?",
-    "missingDescription": "Bitte gib eine Task-Beschreibung ein!"
+    "missingDescription": "Bitte gib eine Task-Beschreibung ein!",
+    "transfer": "In Arbeitszeit übertragen",
+    "transferred": "übertragen",
+    "transferredHint": "In Arbeitszeit übertragen."
   },
   "worktime": {
     "thisWeek": "Diese Woche",
     "ofTarget": "von {target}",
     "formTitle": "Arbeitszeit erfassen",
     "editTitle": "Eintrag vom {date} bearbeiten",
+    "type": "Art",
     "date": "Datum",
     "start": "Beginn",
     "end": "Ende",
@@ -47,7 +51,7 @@
     "endOpenHint": "Steht das Ende noch nicht fest, kann es heute leer bleiben. Offene Einträge werden erst mit Ende verrechnet.",
     "entries": "Einträge",
     "empty": "Noch keine Arbeitszeiten erfasst.",
-    "emptyRange": "Keine Einträge in den letzten und nächsten {count} Tagen.",
+    "emptyRange": "Keine Einträge im eingestellten Zeitraum.",
     "breakManual": "Pause {duration} ({from}–{to})",
     "breakAuto": "Pause {duration} (auto)",
     "breakAutoOpen": "Pause (auto)",
@@ -72,7 +76,34 @@
     "openSince": "Arbeitszeit seit {time} offen",
     "openOn": "Arbeitszeit vom {date} offen",
     "enterEnd": "Ende eintragen",
-    "vacation": "Resturlaub {year}"
+    "vacation": "Resturlaub {year}",
+    "types": {
+      "office": "Büro",
+      "home": "Homeoffice",
+      "travel": "Dienstreise",
+      "training": "Weiterbildung",
+      "onCall": "Rufbereitschaft"
+    }
+  },
+  "quota": {
+    "title": "Homeoffice",
+    "settingsTitle": "Homeoffice-Quote",
+    "enable": "Quote im Kalender anzeigen",
+    "percent": "Anteil Homeoffice in Prozent",
+    "kind": "Bedeutung",
+    "kindMax": "Höchstens",
+    "kindMin": "Mindestens",
+    "basis": "Berechnen nach",
+    "basisHours": "Stunden",
+    "basisDays": "Tagen",
+    "hint": "Gilt pro Monat, ohne Abwesenheiten. Alles außer Homeoffice zählt als Büro. Nach Tagen zählt ein gemischter Tag je zur Hälfte, Rufbereitschaft bleibt außen vor.",
+    "ofMax": "{share} % von max. {limit} %",
+    "ofMin": "{share} % von mind. {limit} %",
+    "split": "{home} zuhause · {office} Büro",
+    "officeNeeded": "noch {amount} Büro nötig",
+    "officePossible": "noch {amount} Büro möglich",
+    "homeNeeded": "noch {amount} zuhause nötig",
+    "homePossible": "noch {amount} zuhause möglich"
   },
   "rest": {
     "label": "{hours}h Ruhezeit",
@@ -110,11 +141,13 @@
     "lists": "Listen",
     "taskListCount": "Maximal anzeigen",
     "taskListHint": "Die Tasks von heute werden immer angezeigt und zählen nicht mit. Ältere Tasks findest du im Kalender.",
-    "workListDays": "Einträge anzeigen",
-    "workListHint": "Gilt für Arbeitszeiten und Abwesenheiten, jeweils zurück und im Voraus: bei 7 Tagen die letzten und die nächsten 7 Tage. Einträge mit Fehler bleiben immer sichtbar.",
+    "workListPast": "Vergangene Tage",
+    "workListFuture": "Kommende Tage",
+    "workListHint": "Gilt für Arbeitszeiten und Abwesenheiten. Heute wird immer angezeigt, Einträge mit Fehler bleiben immer sichtbar.",
     "taskCount": "{count} Tasks",
     "listDays": "{count} Tage",
     "listAll": "Alle",
+    "listNone": "Keine",
     "converter": "Umrechner",
     "converterSum": "h:min ↔ dezimal",
     "converterHm": "Stunden und Minuten",
@@ -136,7 +169,7 @@
     "restHint": "Die Ruhezeit steht im Tab „Arbeitszeit“. Ausschalten, wenn in deinem Land keine Ruhezeit-Regel gilt.",
     "breaks": "Pausen",
     "breaksAuto": "Pause automatisch abziehen",
-    "breaksHint": "Regeln addieren sich, wenn mehrere Schwellen überschritten werden. Bei manuell eingetragener Pause entfällt der automatische Abzug.",
+    "breaksHint": "Regeln addieren sich, wenn mehrere Schwellen überschritten werden. Bei manuell eingetragener Pause entfällt der automatische Abzug. Lücken zwischen mehreren Einträgen eines Tages zählen als Pause.",
     "ruleFrom": "ab",
     "ruleHoursAria": "ab Stunden",
     "ruleMinutesAria": "Minuten Pause",
@@ -261,7 +294,8 @@
     "breakManual": "manuell",
     "breakAuto": "automatisch",
     "absence": "Abwesenheit",
-    "creditMinutes": "Gutschrift (Minuten)"
+    "creditMinutes": "Gutschrift (Minuten)",
+    "workType": "Art der Arbeitszeit"
   },
   "absence": {
     "formTitle": "Abwesenheit eintragen",

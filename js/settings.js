@@ -3,7 +3,7 @@
 
 import { refreshAll, updateViewTitle } from "./app.js";
 import { updateAbsenceFormText } from "./absence.js";
-import { FIRST_YEAR, LANGUAGES, TASK_LIST_COUNTS, WEEK_FROM_MONDAY, WORK_LIST_DAYS } from "./config.js";
+import { FIRST_YEAR, LANGUAGES, TASK_LIST_COUNTS, WEEK_FROM_MONDAY, WORK_LIST_FUTURE, WORK_LIST_PAST } from "./config.js";
 import { renderHolidayInfo } from "./holidays.js";
 import { applyI18n, fmtDate, fmtNumber, loadLocale, systemLanguage, t, weekdayShortNames } from "./i18n.js";
 import { icon } from "./icons.js";
@@ -43,7 +43,13 @@ const overtimeSign = $("overtimeSign");
 const overtimeHours = $("overtimeHours");
 const overtimeMinutes = $("overtimeMinutes");
 const taskListSwitch = $("taskListSwitch");
-const workListSwitch = $("workListSwitch");
+const workListPastSwitch = $("workListPastSwitch");
+const workListFutureSwitch = $("workListFutureSwitch");
+const setQuota = $("setQuota");
+const quotaWrap = $("quotaWrap");
+const quotaKindSwitch = $("quotaKindSwitch");
+const quotaBasisSwitch = $("quotaBasisSwitch");
+const setQuotaPercent = $("setQuotaPercent");
 const convSign = $("convSign");
 const convHours = $("convHours");
 const convMinutes = $("convMinutes");
@@ -202,6 +208,7 @@ export function renderSettingsForm() {
   updateStorageInfo();
   renderBreakRules();
   renderOvertime();
+  renderQuota();
   vacationYear = new Date().getFullYear();
   renderVacation();
   renderHolidayInfo();
@@ -219,7 +226,8 @@ function renderListSwitch(container, values, key, label) {
 
 function renderListSwitches() {
   renderListSwitch(taskListSwitch, TASK_LIST_COUNTS, "taskListCount", taskCountText);
-  renderListSwitch(workListSwitch, WORK_LIST_DAYS, "workListDays", listDaysText);
+  renderListSwitch(workListPastSwitch, WORK_LIST_PAST, "workListPast", listDaysText);
+  renderListSwitch(workListFutureSwitch, WORK_LIST_FUTURE, "workListFuture", listDaysText);
 }
 
 function bindListSwitch(container, key) {
@@ -235,7 +243,8 @@ function bindListSwitch(container, key) {
 }
 
 bindListSwitch(taskListSwitch, "taskListCount");
-bindListSwitch(workListSwitch, "workListDays");
+bindListSwitch(workListPastSwitch, "workListPast");
+bindListSwitch(workListFutureSwitch, "workListFuture");
 
 // ----- Converter -----
 // Hours and minutes <-> decimal hours as used by many time recording systems (6 h 03 min = 6.05 h).
@@ -369,6 +378,46 @@ $("overtimeSaveBtn").addEventListener("click", () => {
   renderOvertime();
   renderWorkEntries();
   showToast(t("settings.balanceSaved"));
+});
+
+// ----- Home office quota -----
+// Shown in the calendar, which is drawn again whenever its tab is opened
+function renderQuota() {
+  const { quotaEnabled, quotaPercent, quotaKind, quotaBasis } = state.settings;
+  setQuota.checked = quotaEnabled;
+  quotaWrap.hidden = !quotaEnabled;
+  setQuotaPercent.value = quotaPercent;
+  const press = (container, value) =>
+    container.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === value)));
+  press(quotaKindSwitch, quotaKind);
+  press(quotaBasisSwitch, quotaBasis);
+}
+
+setQuota.addEventListener("change", () => {
+  state.settings.quotaEnabled = setQuota.checked;
+  saveSettings();
+  renderQuota();
+});
+
+function bindQuotaSwitch(container, key) {
+  container.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-value]");
+    if (!btn) return;
+    state.settings[key] = btn.dataset.value;
+    saveSettings();
+    renderQuota();
+  });
+}
+
+bindQuotaSwitch(quotaKindSwitch, "quotaKind");
+bindQuotaSwitch(quotaBasisSwitch, "quotaBasis");
+
+// Not written back while typing, like the other number fields
+setQuotaPercent.addEventListener("input", () => {
+  const percent = Number(setQuotaPercent.value);
+  if (!Number.isInteger(percent) || percent < 1 || percent > 99) return;
+  state.settings.quotaPercent = percent;
+  saveSettings();
 });
 
 // ----- Vacation account -----

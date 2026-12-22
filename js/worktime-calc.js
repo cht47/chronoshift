@@ -28,13 +28,54 @@ function autoBreakMin(grossMin) {
   return breakRules.reduce((sum, r) => (grossMin > r.hours * 60 ? sum + (Number(r.minutes) || 0) : sum), 0);
 }
 
-// { breakMin, breakManual, netMin } of a work time entry
-export function computeWorktimeStats(entry) {
+// Automatic breaks of days with several entries, e.g. office in the morning and home office in the afternoon.
+// The rules apply once to all work time of the day; the time between two entries is already a break, so only
+// the missing rest is deducted, from the longest entry. The time before and after an on-call job is no break.
+// A break entered by hand on that day replaces the automatic one. Entries without a kind (saved before
+// 1.1.10) are left out and keep their break per entry, so older totals do not change.
+// Returns a Map of entry ID -> minutes.
+function dayBreaks(work, overlaps) {
+  const days = new Map();
+  for (const e of work) {
+    if (!e.workType || !isCounted(e, overlaps)) continue;
+    if (!days.has(e.date)) days.set(e.date, []);
+    days.get(e.date).push({ entry: e, ...worktimeRange(e) });
+  }
+  const breaks = new Map();
+  for (const items of days.values()) {
+    if (items.length < 2) continue;
+    items.sort((a, b) => a.startMs - b.startMs);
+    const isOnCall = (item) => item.entry.workType === "onCall";
+    let workMs = 0;
+    let gapMs = 0;
+    items.forEach((item, i) => {
+      workMs += item.endMs - item.startMs;
+      const next = items[i + 1];
+      if (next && !isOnCall(item) && !isOnCall(next)) gapMs += next.startMs - item.endMs;
+      breaks.set(item.entry.id, 0);
+    });
+    if (items.some((item) => worktimeBreakRange(item.entry))) continue;
+    const regular = items.filter((item) => !isOnCall(item));
+    const longest = (regular.length ? regular : items).reduce((a, b) => (b.endMs - b.startMs > a.endMs - a.startMs ? b : a));
+    const missing = autoBreakMin(Math.round(workMs / 60000)) - Math.round(gapMs / 60000);
+    breaks.set(longest.entry.id, Math.max(0, missing));
+  }
+  return breaks;
+}
+
+// What the totals need to know about all work time together: { overlaps: Set of IDs, breaks: see dayBreaks }
+export function workContext(work) {
+  const overlaps = overlappingWorkIds(work);
+  return { overlaps, breaks: dayBreaks(work, overlaps) };
+}
+
+// { breakMin, breakManual, netMin } of a work time entry; ctx: result of workContext or workListContext
+export function computeWorktimeStats(entry, ctx) {
   const { startMs, endMs } = worktimeRange(entry);
   const grossMin = Math.round((endMs - startMs) / 60000);
   const manualBreak = worktimeBreakRange(entry);
   const breakManual = !!manualBreak;
-  const breakMin = breakManual ? Math.round((manualBreak.endMs - manualBreak.startMs) / 60000) : autoBreakMin(grossMin);
+  const breakMin = breakManual ? Math.round((manualBreak.endMs - manualBreak.startMs) / 60000) : (ctx.breaks.get(entry.id) ?? autoBreakMin(grossMin));
   return { breakMin, breakManual, netMin: Math.max(0, grossMin - breakMin) };
 }
 
@@ -88,12 +129,12 @@ export function entrySortKey(entry) {
 
 // Overlaps and the difference to the daily target for a list of work time and absences.
 // The difference covers the whole day and belongs to its last counted entry.
-// Returns { overlaps: Set of work IDs, dayDiffs: Map of entry -> minutes }.
+// Returns { overlaps, breaks, dayDiffs: Map of entry -> minutes }, see workContext.
 export function workListContext(work, absences) {
-  const overlaps = overlappingWorkIds(work);
+  const ctx = workContext(work);
   const items = [
     ...absences.map((a) => ({ entry: a, min: absenceCreditMin(a) })),
-    ...work.filter((e) => isCounted(e, overlaps)).map((e) => ({ entry: e, min: computeWorktimeStats(e).netMin })),
+    ...work.filter((e) => isCounted(e, ctx.overlaps)).map((e) => ({ entry: e, min: computeWorktimeStats(e, ctx).netMin })),
   ].sort((a, b) => entrySortKey(a.entry).localeCompare(entrySortKey(b.entry)));
   const lastOfDay = new Map();
   const sumOfDay = new Map();
@@ -103,7 +144,7 @@ export function workListContext(work, absences) {
   }
   const dayDiffs = new Map();
   for (const [date, entry] of lastOfDay) dayDiffs.set(entry, sumOfDay.get(date) - dayTargetMin(date));
-  return { overlaps, dayDiffs };
+  return { ...ctx, dayDiffs };
 }
 
 // Overtime account: the balance at the end of overtimeDate plus every following day
@@ -112,15 +153,15 @@ export function workListContext(work, absences) {
 // other future days, including days with only an absence, are left out. Work time with an open end is
 // not counted anywhere. Returns { current, forecast } (forecast null if the planned work time does not
 // change the balance), or null if the account is off or not set up.
-export function overtimeBalance(work, absences, overlaps) {
+export function overtimeBalance(work, absences, ctx) {
   const { overtimeEnabled, overtimeDate, overtimeMin } = state.settings;
   if (!overtimeEnabled || !overtimeDate) return null;
   const totals = new Map();
   const add = (date, min) => {
     if (date > overtimeDate) totals.set(date, (totals.get(date) || 0) + min);
   };
-  const counted = work.filter((e) => isCounted(e, overlaps));
-  counted.forEach((e) => add(e.date, computeWorktimeStats(e).netMin));
+  const counted = work.filter((e) => isCounted(e, ctx.overlaps));
+  counted.forEach((e) => add(e.date, computeWorktimeStats(e, ctx).netMin));
   absences.forEach((a) => add(a.date, absenceCreditMin(a)));
   const workDates = new Set(counted.map((e) => e.date));
 
@@ -135,6 +176,52 @@ export function overtimeBalance(work, absences, overlaps) {
     if (date === today) current += diff;
   }
   return { current, forecast: forecast !== current ? forecast : null };
+}
+
+// Home office quota of a month ("YYYY-MM-"): the share of home office in all work time of the month, absences are
+// left out. Measured in days, a day with both counts half each, and on-call jobs are left out because they are
+// no full working day. Returns null if the quota is off or no entry of the month has a kind yet, otherwise
+// { home, office, percent, ok, missing: "home" or "office", amount }. amount is what can still be added or is
+// needed of "missing" until the limit is reached exactly. home, office and amount are minutes or days.
+export function homeOfficeQuota(work, ctx, monthPrefix) {
+  const { quotaEnabled, quotaPercent, quotaKind, quotaBasis } = state.settings;
+  if (!quotaEnabled) return null;
+  const entries = work.filter((e) => e.date.startsWith(monthPrefix) && isCounted(e, ctx.overlaps));
+  if (!entries.some((e) => e.workType)) return null;
+  const inDays = quotaBasis === "days";
+  let home = 0;
+  let office = 0;
+  if (inDays) {
+    const days = new Map();
+    for (const e of entries) {
+      if (e.workType === "onCall") continue;
+      const day = days.get(e.date) ?? { home: false, office: false };
+      day[e.workType === "home" ? "home" : "office"] = true;
+      days.set(e.date, day);
+    }
+    for (const day of days.values()) {
+      const share = day.home && day.office ? 0.5 : 1;
+      if (day.home) home += share;
+      if (day.office) office += share;
+    }
+  } else {
+    for (const e of entries) {
+      const { netMin } = computeWorktimeStats(e, ctx);
+      if (e.workType === "home") home += netMin;
+      else office += netMin;
+    }
+  }
+  const total = home + office;
+  if (!total) return null;
+  // Whole numbers on both sides, so exactly 60 % is not above 60 % because of rounding
+  const diff = home * 100 - total * quotaPercent;
+  const missing = diff > 0 ? "office" : "home";
+  const ok = diff === 0 || diff > 0 === (quotaKind === "min");
+  const exact = diff > 0 ? diff / quotaPercent : -diff / (100 - quotaPercent);
+  // Rounded so that the limit is kept: what is needed up, what is still possible down (half days or minutes)
+  const step = inDays ? 0.5 : 1;
+  const amount = (ok ? Math.floor(exact / step + 1e-9) : Math.ceil(exact / step - 1e-9)) * step;
+  return { home, office, percent: (home / total) * 100, ok, missing, amount };
 }
 
 // Vacation days of a full or half vacation day; other absences do not use vacation

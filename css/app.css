@@ -3,7 +3,9 @@
   /* Absences (vacation, sick leave, holiday) in green, like a completed rest period */
   --c-absence: var(--c-ok);
   --app-max: 40rem;
-  --nav-h: 4.25rem;
+  /* Height of the floating navigation bar and its distance to the lower edge of the screen */
+  --nav-h: 4rem;
+  --nav-gap: max(0.75rem, env(safe-area-inset-bottom));
   --radius: 0.9rem;
   --hover: color-mix(in srgb, var(--pico-color) 8%, transparent);
   /* Pico overrides --pico-color locally on buttons with aria-current; this keeps the page value */
@@ -40,6 +42,12 @@
     --c-warn: #f0883e;
     --c-danger: #e5534b;
   }
+}
+
+/* Keeps the space for the scrollbar free on short pages too, otherwise the content and the navigation bar
+   shift sideways when switching between tabs on a desktop browser */
+html {
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -80,51 +88,72 @@ html:not(.i18n-ready) body {
 .app-main {
   max-width: var(--app-max);
   margin: 0 auto;
-  padding: 0.75rem 1rem calc(var(--nav-h) + env(safe-area-inset-bottom) + 1.5rem);
+  padding: 0.75rem 1rem calc(var(--nav-h) + var(--nav-gap) + 1.5rem);
 }
 
 /* ---------- Bottom navigation ---------- */
+/* Floating bar; the highlight behind the active tab slides to the new tab (--tab: 0-3, set in app.js) */
 .bottom-nav {
   position: fixed;
   inset: auto 0 0 0;
   z-index: 10;
-  background: var(--pico-card-background-color);
-  border-top: 1px solid var(--pico-muted-border-color);
-  padding-bottom: env(safe-area-inset-bottom);
+  padding: 0 0.75rem var(--nav-gap);
+  pointer-events: none;
 }
 
 .bottom-nav-inner {
-  max-width: var(--app-max);
+  position: relative;
+  width: 100%;
+  max-width: 27rem;
   margin: 0 auto;
+  padding: 0.3rem;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pico-card-background-color) 82%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  backdrop-filter: blur(16px) saturate(1.6);
+  box-shadow: 0 0.4rem 1.5rem rgba(0, 0, 0, 0.22);
+  pointer-events: auto;
+}
+
+.bottom-nav-inner::before {
+  content: "";
+  position: absolute;
+  inset: 0.3rem auto 0.3rem 0.3rem;
+  width: calc((100% - 0.6rem) / 4);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pico-primary) 20%, transparent);
+  transform: translateX(calc(var(--tab, 0) * 100%));
+  transition: transform 0.25s ease-out;
 }
 
 .nav-item {
   all: unset;
   box-sizing: border-box;
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.6rem 0.25rem 0.7rem;
+  justify-content: center;
+  gap: 0.2rem;
+  min-width: 0;
+  height: 3.25rem;
+  border-radius: 999px;
   cursor: pointer;
   color: var(--pico-muted-color);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 500;
   line-height: 1.2;
   text-align: center;
+  white-space: nowrap;
+  transition: color 0.2s;
   -webkit-tap-highlight-color: transparent;
 }
 
 .nav-icon {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 3.5rem;
-  height: 2rem;
-  border-radius: 999px;
-  transition: background 0.2s;
 }
 
 .nav-icon svg {
@@ -132,24 +161,29 @@ html:not(.i18n-ready) body {
   height: 1.35rem;
 }
 
+/* Icon and text share one color */
 .nav-item[aria-current="page"] {
-  color: var(--app-text);
-}
-
-.nav-item[aria-current="page"] .nav-icon {
-  background: color-mix(in srgb, var(--pico-primary) 28%, transparent);
   color: var(--pico-primary);
+  font-weight: 600;
 }
 
-.nav-item:focus-visible .nav-icon {
+.nav-item:focus-visible {
   outline: 2px solid var(--pico-primary);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav-inner::before,
+  .nav-item {
+    transition: none;
+  }
 }
 
 /* ---------- Toast ---------- */
 #toast {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 0.75rem);
+  bottom: calc(var(--nav-h) + var(--nav-gap) + 0.75rem);
   transform: translateX(-50%);
   z-index: 20;
   width: max-content;
@@ -493,6 +527,11 @@ button.btn-danger {
 
 .absence-type {
   color: var(--c-absence);
+  font-weight: 600;
+}
+
+.work-type {
+  color: var(--c-work);
   font-weight: 600;
 }
 
@@ -945,6 +984,71 @@ button.btn-danger {
   height: 7px;
 }
 
+/* Home office quota below the monthly totals */
+.quota {
+  margin-top: 0.8rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--pico-muted-border-color);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.quota-head,
+.quota-foot {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.15rem 1rem;
+}
+
+.quota-head > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.quota-head svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.quota-head .ok {
+  color: var(--c-ok);
+}
+
+.quota-head .warn {
+  color: var(--c-warn);
+}
+
+.quota-foot {
+  font-size: 0.78rem;
+  color: var(--pico-muted-color);
+}
+
+.quota-bar {
+  position: relative;
+  height: 0.5rem;
+  margin: 0.7rem 0;
+  border-radius: 999px;
+  background: var(--pico-progress-background-color);
+}
+
+.quota-share {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--c-work);
+}
+
+.quota-limit {
+  position: absolute;
+  top: -0.2rem;
+  bottom: -0.2rem;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--app-text);
+}
+
 /* ---------- Settings ---------- */
 .segmented {
   margin: 0;
@@ -1071,6 +1175,27 @@ button.btn-danger {
   margin: 0.25rem 0 0.5rem;
 }
 
+.segmented.list-limit.five {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.segmented.list-limit.five button {
+  padding-inline: 0;
+  font-size: 0.85rem;
+}
+
+/* Two choices, e.g. for the home office quota */
+.segmented.two {
+  grid-template-columns: 1fr 1fr;
+  margin: 0.25rem 0 0.75rem;
+}
+
+/* Transfer to work time in the task dialog */
+#taskTransferBtn {
+  width: 100%;
+  margin-bottom: 1.25rem;
+}
+
 /* Converter: decimal hours with the unit behind the field */
 .decimal-input {
   display: flex;
@@ -1138,6 +1263,7 @@ button.btn-danger {
 
 #restOptionsWrap,
 #bannerWindowWrap,
-#breakRulesWrap {
+#breakRulesWrap,
+#quotaWrap {
   margin-top: 1rem;
 }

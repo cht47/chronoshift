@@ -63,12 +63,19 @@ function workDaysText() {
 
 // Labels of the list settings, also used on the "Lists" page
 export const taskCountText = (count) => t("settings.taskCount", { count });
-export const listDaysText = (days) => (days ? t("settings.listDays", { count: days }) : t("settings.listAll"));
+export const listDaysText = (days) =>
+  days > 0 ? t("settings.listDays", { count: days }) : t(days < 0 ? "settings.listNone" : "settings.listAll");
+
+// "7 days" if both directions are the same, otherwise past and coming days like "30 days / 7 days"
+function workListText({ workListPast, workListFuture }) {
+  const past = listDaysText(workListPast);
+  return workListPast === workListFuture ? past : `${past} / ${listDaysText(workListFuture)}`;
+}
 
 // Current values shown next to each sub-page in the overview
 export function renderSettingsHome() {
   const s = state.settings;
-  $("sumLists").textContent = `${taskCountText(s.taskListCount)} · ${listDaysText(s.workListDays)}`;
+  $("sumLists").textContent = `${taskCountText(s.taskListCount)} · ${workListText(s)}`;
   $("sumWorktime").textContent = `${fmtNumber(s.weeklyHours)} h · ${workDaysText()}`;
   const year = s.vacationEnabled ? s.vacationYears[new Date().getFullYear()] : null;
   const vacationParts = [s.holidaySynced ? s.holidayLabel : "", year ? t("settings.sumVacationDays", { count: fmtNumber(year.days) }) : ""];

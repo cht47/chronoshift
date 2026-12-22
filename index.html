@@ -67,6 +67,9 @@
 
       <form id="worktimeForm" class="card">
         <div class="form-title" id="wtFormTitle"></div>
+        <label><span data-i18n="worktime.type"></span>
+          <select id="wtType"></select>
+        </label>
         <label><span data-i18n="worktime.date"></span>
           <input type="date" id="wtDate" max="9999-12-31" required />
         </label>
@@ -148,6 +151,8 @@
           <span><span class="dot absence"></span> <span data-i18n="calendar.absence"></span></span>
         </div>
         <div class="month-summary" id="calMonthSummary"></div>
+        <!-- Home office quota, only if it is turned on in the settings -->
+        <div class="quota" id="calQuota" hidden></div>
       </div>
       <div id="calDayDetail"></div>
     </section>
@@ -229,8 +234,10 @@
 
         <div class="section-label"><span data-i18n="nav.worktime"></span></div>
         <div class="card">
-          <div class="field-label" id="workListLabel" data-i18n="settings.workListDays"></div>
-          <div class="segmented list-limit" role="group" aria-labelledby="workListLabel" id="workListSwitch"></div>
+          <div class="field-label" id="workListPastLabel" data-i18n="settings.workListPast"></div>
+          <div class="segmented list-limit" role="group" aria-labelledby="workListPastLabel" id="workListPastSwitch"></div>
+          <div class="field-label" id="workListFutureLabel" data-i18n="settings.workListFuture"></div>
+          <div class="segmented list-limit five" role="group" aria-labelledby="workListFutureLabel" id="workListFutureSwitch"></div>
           <small class="hint" data-i18n="settings.workListHint"></small>
         </div>
       </div>
@@ -274,6 +281,30 @@
               <button type="button" class="secondary outline" id="overtimeEditBtn"></button>
             </div>
             <small class="hint" data-i18n="settings.balanceHint"></small>
+          </div>
+        </div>
+
+        <div class="section-label"><span data-i18n="quota.settingsTitle"></span></div>
+        <div class="card">
+          <label>
+            <input type="checkbox" id="setQuota" role="switch" />
+            <span data-i18n="quota.enable"></span>
+          </label>
+          <div id="quotaWrap">
+            <label><span data-i18n="quota.percent"></span>
+              <input type="number" id="setQuotaPercent" min="1" max="99" step="1" inputmode="numeric" />
+            </label>
+            <div class="field-label" id="quotaKindLabel" data-i18n="quota.kind"></div>
+            <div class="segmented two" role="group" aria-labelledby="quotaKindLabel" id="quotaKindSwitch">
+              <button type="button" data-value="max" data-i18n="quota.kindMax"></button>
+              <button type="button" data-value="min" data-i18n="quota.kindMin"></button>
+            </div>
+            <div class="field-label" id="quotaBasisLabel" data-i18n="quota.basis"></div>
+            <div class="segmented two" role="group" aria-labelledby="quotaBasisLabel" id="quotaBasisSwitch">
+              <button type="button" data-value="hours" data-i18n="quota.basisHours"></button>
+              <button type="button" data-value="days" data-i18n="quota.basisDays"></button>
+            </div>
+            <small class="hint" data-i18n="quota.hint"></small>
           </div>
         </div>
       </div>
@@ -454,7 +485,7 @@
 
   <!-- Bottom navigation -->
   <nav class="bottom-nav" data-i18n-aria="nav.label">
-    <div class="bottom-nav-inner">
+    <div class="bottom-nav-inner" id="navInner">
       <button type="button" class="nav-item" id="tab-tasks" data-view="tasks">
         <span class="nav-icon" data-icon="timer"></span><span data-i18n="nav.tasks"></span>
       </button>
@@ -555,6 +586,8 @@
         <input type="text" id="taskEditInput" autocomplete="off" enterkeyhint="done" />
       </label>
       <p class="hint" id="taskEditMeta"></p>
+      <button type="button" class="secondary outline" id="taskTransferBtn" data-i18n="tasks.transfer"></button>
+      <p class="hint" id="taskTransferHint" data-i18n="tasks.transferredHint"></p>
       <footer>
         <button class="secondary" id="taskEditCancelBtn" data-i18n="common.cancel"></button>
         <button id="taskEditSaveBtn" data-i18n="common.save"></button>

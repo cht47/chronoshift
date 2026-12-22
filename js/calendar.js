@@ -7,13 +7,14 @@ import { buildTaskRow, taskDateISO } from "./tasks.js";
 import { renderList } from "./ui.js";
 import { $, dateFromISO, esc, fmtDur, fmtMin, isoOf, todayISO } from "./util.js";
 import { buildEntryRow, newEntryOn } from "./worktime.js";
-import { computeWorktimeStats, entrySortKey, hasError, isCounted, workListContext } from "./worktime-calc.js";
+import { computeWorktimeStats, entrySortKey, hasError, homeOfficeQuota, isCounted, workListContext } from "./worktime-calc.js";
 
 const calGrid = $("calGrid");
 const calWeekdays = $("calWeekdays");
 const calLabel = $("calLabel");
 const calDayDetail = $("calDayDetail");
 const calMonthSummary = $("calMonthSummary");
+const calQuota = $("calQuota");
 
 export function initCalendarState() {
   const now = new Date();
@@ -62,16 +63,16 @@ export function renderCalendar() {
     });
   });
 
-  renderMonthSummary(ctx.overlaps);
+  renderMonthSummary(ctx);
   renderDayDetail(ctx);
 }
 
 // Totals of the displayed month; open and overlapping work time is left out like in the weekly total
-function renderMonthSummary(overlaps) {
+function renderMonthSummary(ctx) {
   const monthPrefix = isoOf(new Date(state.cal.year, state.cal.month, 1)).slice(0, 8);
   const workMin = state.work
-    .filter((e) => e.date.startsWith(monthPrefix) && isCounted(e, overlaps))
-    .reduce((sum, e) => sum + computeWorktimeStats(e).netMin, 0);
+    .filter((e) => e.date.startsWith(monthPrefix) && isCounted(e, ctx.overlaps))
+    .reduce((sum, e) => sum + computeWorktimeStats(e, ctx).netMin, 0);
   const tasks = state.tasks.filter((e) => taskDateISO(e).startsWith(monthPrefix));
   const taskMin = tasks.reduce((sum, e) => sum + e.durationMin, 0);
   // A half vacation day counts as half an absence day; holidays on days off are no absence from work
@@ -83,6 +84,22 @@ function renderMonthSummary(overlaps) {
     <span><span class="dot work"></span>${esc(t("common.worktime"))} <strong>${fmtMin(workMin)}</strong></span>
     <span><span class="dot task"></span>${esc(t("calendar.tasks"))} <strong>${tasks.length} · ${fmtDur(taskMin)}</strong></span>
     ${absenceDays ? `<span><span class="dot absence"></span>${esc(t("calendar.absence"))} <strong>${esc(absenceText)}</strong></span>` : ""}`;
+  renderQuota(homeOfficeQuota(state.work, ctx, monthPrefix));
+}
+
+// Home office quota of the displayed month: share, bar with a mark at the limit, and what is missing or left
+function renderQuota(quota) {
+  calQuota.hidden = !quota;
+  if (!quota) return;
+  const { quotaPercent, quotaKind, quotaBasis } = state.settings;
+  const amount = (n) => (quotaBasis === "hours" ? fmtMin(n) : t(n === 1 ? "calendar.absenceDay" : "calendar.absenceDays", { count: fmtNumber(n) }));
+  const share = fmtNumber(Math.round(quota.percent * 10) / 10);
+  const value = t(quotaKind === "max" ? "quota.ofMax" : "quota.ofMin", { share, limit: quotaPercent });
+  const rest = quota.amount ? t(`quota.${quota.missing}${quota.ok ? "Possible" : "Needed"}`, { amount: amount(quota.amount) }) : "";
+  calQuota.innerHTML = `
+    <div class="quota-head"><span>${icon("home")}${esc(t("quota.title"))}</span><strong class="${quota.ok ? "ok" : "warn"}">${esc(value)}</strong></div>
+    <div class="quota-bar" aria-hidden="true"><span class="quota-share" style="width: ${quota.percent}%"></span><span class="quota-limit" style="left: ${quotaPercent}%"></span></div>
+    <div class="quota-foot"><span>${esc(t("quota.split", { home: amount(quota.home), office: amount(quota.office) }))}</span><span>${esc(rest)}</span></div>`;
 }
 
 // Entries of the selected day: work time and absences first, then tasks

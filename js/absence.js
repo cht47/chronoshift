@@ -104,7 +104,7 @@ absenceForm.addEventListener("submit", (e) => {
   refreshAll();
 });
 
-abCancelBtn.addEventListener("click", resetAbsenceForm);
+abCancelBtn.addEventListener("click", () => resetAbsenceForm());
 
 function editAbsence(id) {
   const entry = state.absences.find((a) => a.id === id);

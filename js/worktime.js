@@ -3,13 +3,14 @@
 
 import { refreshAll, switchView } from "./app.js";
 import { buildAbsenceRow, resetAbsenceForm } from "./absence.js";
+import { WORK_TYPES } from "./config.js";
 import { fmtDate, fmtDateParts, fmtDateRange, fmtNumber, t } from "./i18n.js";
 import { icon } from "./icons.js";
 import { BANNER_VIEWS } from "./rest.js";
 import { state } from "./state.js";
-import { saveWork } from "./storage.js";
+import { saveTasks, saveWork } from "./storage.js";
 import { confirmAction, renderList, showInfo } from "./ui.js";
-import { $, combineDateTime, dateFromISO, esc, fmtDiff, fmtDur, fmtMin, isoOf, todayISO } from "./util.js";
+import { $, clockOf, combineDateTime, dateFromISO, esc, fmtDiff, fmtDur, fmtMin, isoOf, todayISO } from "./util.js";
 import {
   absenceCreditMin,
   computeWorktimeStats,
@@ -35,6 +36,7 @@ const balanceLine = $("balanceLine");
 const vacationLine = $("vacationLine");
 const worktimeForm = $("worktimeForm");
 const wtFormTitle = $("wtFormTitle");
+const wtType = $("wtType");
 const wtDate = $("wtDate");
 const wtStart = $("wtStart");
 const wtEnd = $("wtEnd");
@@ -73,18 +75,44 @@ export function newEntryOn(date) {
   resetAbsenceForm(date);
 }
 
+// The kind of the entry created last is preselected; an on-call job is the exception, so it is not remembered
+function lastWorkType() {
+  const last = state.work.filter((e) => e.workType && e.workType !== "onCall").reduce((a, b) => (a && a.id > b.id ? a : b), null);
+  return last ? last.workType : "office";
+}
+
+export const workTypeName = (type) => t(`worktime.types.${type}`);
+
+// Finished task as a new work time entry: only fills in the form, the entry is created when it is saved
+export function transferTask(task) {
+  const start = new Date(task.startMs);
+  newEntryOn(isoOf(start));
+  setEntryMode("work");
+  state.transferTaskId = task.id;
+  wtType.value = "onCall";
+  wtStart.value = clockOf(task.startMs);
+  wtEnd.value = clockOf(task.stopMs);
+  updateWorktimeFormText();
+}
+
+// Also called after a language change: rebuilds the kinds of work time and keeps the selected one
 export function updateWorktimeFormText() {
+  const selected = wtType.value || lastWorkType();
+  wtType.innerHTML = WORK_TYPES.map((type) => `<option value="${type}">${esc(workTypeName(type))}</option>`).join("");
+  wtType.value = selected;
   const editing = state.editingWorkId !== null ? state.work.find((x) => x.id === state.editingWorkId) : null;
   wtFormTitle.textContent = editing ? t("worktime.editTitle", { date: fmtDate(editing.date) }) : t("worktime.formTitle");
   wtSaveBtn.textContent = t(editing ? "common.update" : "common.save");
-  wtCancelBtn.hidden = !editing;
+  wtCancelBtn.hidden = !editing && state.transferTaskId === null;
 }
 
 export function resetWorktimeForm(date = todayISO()) {
   worktimeForm.reset();
   wtDate.value = date;
   state.editingWorkId = null;
+  state.transferTaskId = null;
   updateWorktimeFormText();
+  wtType.value = lastWorkType();
 }
 
 worktimeForm.addEventListener("submit", (e) => {
@@ -115,6 +143,7 @@ worktimeForm.addEventListener("submit", (e) => {
     end: wtEnd.value || null,
     breakStart: wtBreakStart.value || null,
     breakEnd: wtBreakEnd.value || null,
+    workType: wtType.value,
   };
   const manualBreak = worktimeBreakRange(entry);
   if (manualBreak) {
@@ -133,6 +162,11 @@ worktimeForm.addEventListener("submit", (e) => {
     if (idx >= 0) state.work[idx] = entry;
     else state.work.push(entry);
     saveWork();
+    const task = state.tasks.find((x) => x.id === state.transferTaskId);
+    if (task) {
+      task.workId = entry.id;
+      saveTasks();
+    }
     resetWorktimeForm();
     refreshAll();
   };
@@ -145,12 +179,14 @@ worktimeForm.addEventListener("submit", (e) => {
   }
 });
 
-wtCancelBtn.addEventListener("click", resetWorktimeForm);
+wtCancelBtn.addEventListener("click", () => resetWorktimeForm());
 
 function editWorkEntry(id) {
   const entry = state.work.find((x) => x.id === id);
   if (!entry) return;
   setEntryMode("work");
+  state.transferTaskId = null;
+  wtType.value = entry.workType ?? "office";
   wtDate.value = entry.date;
   wtStart.value = entry.start;
   wtEnd.value = entry.end || "";
@@ -188,10 +224,15 @@ function breakHtml(text) {
   return parts.map((part) => `<span class="nowrap">${esc(part)}</span>`).join(" ");
 }
 
+// The kind is only shown if it is not the usual one
+function workTypeHtml({ workType }) {
+  return !workType || workType === "office" ? "" : `<span class="work-type">${esc(workTypeName(workType))}</span> · `;
+}
+
 // ctx: result of workListContext, calculated once per list
 function buildWorkRow(entry, ctx) {
   const open = isOpen(entry);
-  const stats = open ? null : computeWorktimeStats(entry);
+  const stats = open ? null : computeWorktimeStats(entry, ctx);
   const errorText = open ? t("worktime.endOpen") : ctx.overlaps.has(entry.id) ? t("worktime.overlapNote") : "";
   const dayDiff = ctx.dayDiffs.get(entry);
   const diffNote =
@@ -205,7 +246,7 @@ function buildWorkRow(entry, ctx) {
     <span class="row-accent work"></span>
     <div class="list-row-main">
       <div class="list-row-title">${esc(title)}</div>
-      <div class="list-row-meta">${esc(entry.start)}–${esc(end)} · ${breakHtml(breakText(entry, stats))}</div>
+      <div class="list-row-meta">${workTypeHtml(entry)}<span class="nowrap">${esc(entry.start)}–${esc(end)} ·</span> ${breakHtml(breakText(entry, stats))}</div>
       ${errorNote}
     </div>
     <span class="list-row-value">${open ? "–" : fmtDur(stats.netMin)}${diffNote}</span>
@@ -232,19 +273,18 @@ export function buildEntryRow(entry, ctx) {
   return isAbsence(entry) ? buildAbsenceRow(entry, ctx) : buildWorkRow(entry, ctx);
 }
 
-// Entries of the last and the next days set under Settings → Lists (7: today and the 6 days before, plus the
-// 7 days after); entries with an error always stay visible. Everything else is in the calendar.
+// Entries of the past and the coming days set under Settings → Lists (7: today and the 6 days before, or the
+// 7 days after today); entries with an error always stay visible. Everything else is in the calendar.
 function visibleWorkEntries(sorted, overlaps) {
-  const days = state.settings.workListDays;
-  if (!days) return sorted;
+  const { workListPast, workListFuture } = state.settings;
   const dayISO = (offset) => {
     const d = new Date();
     d.setDate(d.getDate() + offset);
     return isoOf(d);
   };
-  const from = dayISO(-(days - 1));
-  const to = dayISO(days);
-  return sorted.filter((e) => (e.date >= from && e.date <= to) || hasError(e, overlaps));
+  const from = workListPast ? dayISO(1 - workListPast) : null;
+  const to = workListFuture ? dayISO(Math.max(0, workListFuture)) : null;
+  return sorted.filter((e) => ((!from || e.date >= from) && (!to || e.date <= to)) || hasError(e, overlaps));
 }
 
 export function renderWorkEntries() {
@@ -253,13 +293,13 @@ export function renderWorkEntries() {
   const visible = visibleWorkEntries(sorted, ctx.overlaps);
   const hidden = sorted.length - visible.length;
   workListHint.textContent = hidden > 0 ? t("common.moreInCalendar", { count: hidden }) : "";
-  const emptyText = sorted.length ? t("worktime.emptyRange", { count: state.settings.workListDays }) : t("worktime.empty");
+  const emptyText = sorted.length ? t("worktime.emptyRange") : t("worktime.empty");
   renderList(worktimeContainer, visible, (e) => buildEntryRow(e, ctx), emptyText);
-  renderWeekSummary(ctx.overlaps);
+  renderWeekSummary(ctx);
 }
 
 // Current week from Monday to Sunday: work time plus absence credits compared to the weekly hours
-function renderWeekSummary(overlaps) {
+function renderWeekSummary(ctx) {
   const now = new Date();
   const monday = new Date(now);
   monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
@@ -270,8 +310,8 @@ function renderWeekSummary(overlaps) {
 
   const inWeek = (e) => e.date >= mondayISO && e.date <= sundayISO;
   const workMin = state.work
-    .filter((e) => inWeek(e) && isCounted(e, overlaps))
-    .reduce((sum, e) => sum + computeWorktimeStats(e).netMin, 0);
+    .filter((e) => inWeek(e) && isCounted(e, ctx.overlaps))
+    .reduce((sum, e) => sum + computeWorktimeStats(e, ctx).netMin, 0);
   const absenceMin = state.absences.filter(inWeek).reduce((sum, a) => sum + absenceCreditMin(a), 0);
   const totalMin = workMin + absenceMin;
   const targetMin = Math.round(state.settings.weeklyHours * 60);
@@ -287,13 +327,13 @@ function renderWeekSummary(overlaps) {
   const workPercent = percent(workMin);
   weekBarWork.style.width = `${workPercent}%`;
   weekBarAbsence.style.width = `${Math.min(100 - workPercent, percent(absenceMin))}%`;
-  renderBalance(overlaps);
+  renderBalance(ctx);
   renderVacation();
 }
 
 // Overtime account below the week bar; the forecast only if planned work time changes the balance
-function renderBalance(overlaps) {
-  const balance = overtimeBalance(state.work, state.absences, overlaps);
+function renderBalance(ctx) {
+  const balance = overtimeBalance(state.work, state.absences, ctx);
   balanceLine.hidden = !balance;
   if (!balance) return;
   const row = (label, min, cls) =>

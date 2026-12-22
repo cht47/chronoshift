@@ -6,7 +6,7 @@ export const FIRST_YEAR = 2025;
 
 // Version of the stored data format (localStorage and backup files).
 // Increase it when stored field names or structures change and add a conversion step in migrate.js.
-export const DATA_VERSION = 2;
+export const DATA_VERSION = 3;
 
 // All keys share one prefix because apps on the same origin (e.g. GitHub Pages) share one localStorage
 export const TASKS_KEY = "chronoshift.tasks";
@@ -60,9 +60,17 @@ export const DEFAULT_SETTINGS = {
   overtimeEnabled: false,
   overtimeDate: "",
   overtimeMin: 0,
-  // Lists: earlier tasks shown below today's, and days of work time and absences (0 = all)
+  // Lists: earlier tasks shown below today's, and past and coming days of work time and absences
+  // (0 = all, -1 = no coming days)
   taskListCount: 2,
-  workListDays: 7,
+  workListPast: 7,
+  workListFuture: 7,
+  // Home office quota per month: share of home office in percent, as an upper ("max") or lower ("min") limit,
+  // measured in worked hours ("hours") or worked days ("days")
+  quotaEnabled: false,
+  quotaPercent: 60,
+  quotaKind: "max",
+  quotaBasis: "hours",
   // Vacation account: days per year and carry-over from the previous year, both entered by hand per year,
   // e.g. { "2026": { days: 30, carry: 2.5 } }
   vacationEnabled: false,
@@ -77,7 +85,12 @@ export const DEFAULT_SETTINGS = {
 
 // Choices for the list settings above
 export const TASK_LIST_COUNTS = [2, 5, 10, 20];
-export const WORK_LIST_DAYS = [7, 14, 30, 0];
+export const WORK_LIST_PAST = [7, 14, 30, 0];
+export const WORK_LIST_FUTURE = [-1, 7, 14, 30, 0];
+
+// Kinds of work time; everything except "home" counts as office for the home office quota.
+// Entries saved before version 1.1.10 have no kind and count as office.
+export const WORK_TYPES = ["office", "home", "travel", "training", "onCall"];
 
 // Kinds of absence; a half vacation day credits half the daily target, all others the full daily target.
 // "dayOff" is a day the employer gives off without it being a public holiday (e.g. 24 and 31 December).

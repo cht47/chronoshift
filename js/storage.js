@@ -1,9 +1,12 @@
 // Loading and saving app data in localStorage.
 //
 // Stored data (format version DATA_VERSION, see migrate.js for older formats):
-//   tasks      [{ id, task, startMs, stopMs, durationMin }]           timestamps in ms, duration in whole minutes
-//   worktime   [{ id, date, start, end, breakStart, breakEnd }]       "YYYY-MM-DD" and "HH:MM"; break times null for an automatic break,
-//                                                                    end null while the end is still open
+//   tasks      [{ id, task, startMs, stopMs, durationMin, workId? }]  timestamps in ms, duration in whole minutes;
+//                                                                    workId: work time entry the task was transferred to
+//   worktime   [{ id, date, start, end, breakStart, breakEnd, workType? }]
+//                                                                    "YYYY-MM-DD" and "HH:MM"; break times null for an automatic break,
+//                                                                    end null while the end is still open; workType: one of
+//                                                                    WORK_TYPES, missing in entries saved before 1.1.10
 //   absences   [{ id, date, type, name? }]                            type: one of ABSENCE_TYPES; name only for public
 //                                                                    holidays imported in the settings (see holidays.js)
 //   settings   see DEFAULT_SETTINGS in config.js
@@ -21,7 +24,8 @@ import {
   TASK_LIST_COUNTS,
   TASKS_KEY,
   TIMER_STATE_KEY,
-  WORK_LIST_DAYS,
+  WORK_LIST_FUTURE,
+  WORK_LIST_PAST,
   WORKTIME_KEY,
 } from "./config.js";
 import { state } from "./state.js";
@@ -123,7 +127,11 @@ const SETTING_CHECKS = {
   overtimeMin: Number.isInteger,
   workDays: (v) => v.length > 0 && v.every((d) => Number.isInteger(d) && d >= 0 && d <= 6) && new Set(v).size === v.length,
   taskListCount: (v) => TASK_LIST_COUNTS.includes(v),
-  workListDays: (v) => WORK_LIST_DAYS.includes(v),
+  workListPast: (v) => WORK_LIST_PAST.includes(v),
+  workListFuture: (v) => WORK_LIST_FUTURE.includes(v),
+  quotaPercent: (v) => Number.isInteger(v) && v >= 1 && v <= 99,
+  quotaKind: (v) => ["max", "min"].includes(v),
+  quotaBasis: (v) => ["hours", "days"].includes(v),
   vacationYears: (v) =>
     isPlainObject(v) &&
     Object.entries(v).every(

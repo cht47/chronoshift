@@ -3,7 +3,7 @@
 
 import { resetAbsenceForm } from "./absence.js";
 import { refreshAll } from "./app.js";
-import { ABSENCE_TYPES, APP_VERSION, DATA_VERSION, DAY_MS } from "./config.js";
+import { ABSENCE_TYPES, APP_VERSION, DATA_VERSION, DAY_MS, WORK_TYPES } from "./config.js";
 import { deleteBackup, disconnect, downloadBackup, listBackups, uploadBackup } from "./gdrive.js";
 import { fmtDate, fmtDateTime, t } from "./i18n.js";
 import { icon } from "./icons.js";
@@ -28,7 +28,7 @@ import { taskDateISO } from "./tasks.js";
 import { confirmAction, downloadFile, showInfo, showToast } from "./ui.js";
 import { $, dateFromISO, esc, isDate, isPlainObject, isTime, isoOf, nextDayISO, prevDayISO, todayISO } from "./util.js";
 import { absenceCreditMin, computeWorktimeStats, entrySortKey, isAbsence, isCounted, workListContext } from "./worktime-calc.js";
-import { resetWorktimeForm } from "./worktime.js";
+import { resetWorktimeForm, workTypeName } from "./worktime.js";
 import { XLSX_STYLE, buildXlsx, excelDateTime, excelTime } from "./xlsx.js";
 
 // ----- Backup -----
@@ -146,7 +146,8 @@ function isValidWork(e) {
     isTime(e.start) &&
     (e.end === null || isTime(e.end)) &&
     isOptionalTime(e.breakStart) &&
-    isOptionalTime(e.breakEnd)
+    isOptionalTime(e.breakEnd) &&
+    (e.workType === undefined || WORK_TYPES.includes(e.workType))
   );
 }
 
@@ -347,8 +348,8 @@ $("exportTasksBtn").addEventListener("click", () => {
 // columns for type and credit, so net + credit adds up to the totals shown in the app.
 // Like in the totals of the app, overlapping work time and work time with an open end are left out.
 $("exportWorkBtn").addEventListener("click", () => {
-  const { overlaps } = workListContext(state.work, state.absences);
-  const entries = [...state.work.filter((e) => isCounted(e, overlaps)), ...state.absences].sort((a, b) =>
+  const ctx = workListContext(state.work, state.absences);
+  const entries = [...state.work.filter((e) => isCounted(e, ctx.overlaps)), ...state.absences].sort((a, b) =>
     entrySortKey(a).localeCompare(entrySortKey(b))
   );
   if (!entries.length) {
@@ -366,6 +367,7 @@ $("exportWorkBtn").addEventListener("click", () => {
     { header: t("export.netMinutes"), width: 16 },
     { header: t("export.absence"), width: 22 },
     { header: t("export.creditMinutes"), width: 18 },
+    { header: t("export.workType"), width: 18 },
   ];
   const time = (hhmm) => (hhmm ? { v: excelTime(hhmm), s: XLSX_STYLE.time } : null);
   const date = (iso) => ({ v: excelDateTime(dateFromISO(iso)), s: XLSX_STYLE.date });
@@ -374,9 +376,9 @@ $("exportWorkBtn").addEventListener("click", () => {
       const type = t(`absence.types.${e.type}`);
       return [date(e.date), null, null, null, null, null, "", null, e.name ? `${type} (${e.name})` : type, absenceCreditMin(e)];
     }
-    const s = computeWorktimeStats(e);
+    const s = computeWorktimeStats(e, ctx);
     const breakType = s.breakManual ? t("export.breakManual") : s.breakMin > 0 ? t("export.breakAuto") : "";
-    return [date(e.date), time(e.start), time(e.end), time(e.breakStart), time(e.breakEnd), s.breakMin, breakType, s.netMin];
+    return [date(e.date), time(e.start), time(e.end), time(e.breakStart), time(e.breakEnd), s.breakMin, breakType, s.netMin, "", null, workTypeName(e.workType ?? "office")];
   });
   downloadFile(buildXlsx(t("export.workSheet"), columns, rows), t("export.workFile", { date: todayISO() }));
 });

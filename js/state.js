@@ -15,6 +15,8 @@ export const state = {
   // Entry currently shown in the work time or absence form for editing
   editingWorkId: null,
   editingAbsenceId: null,
+  // Task being transferred to work time with the work time form, null otherwise
+  transferTaskId: null,
   // Displayed calendar month (month 0-11) and selected day
   cal: { year: 0, month: 0, selectedISO: null },
   currentView: "tasks",

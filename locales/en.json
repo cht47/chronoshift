@@ -31,13 +31,17 @@
     "editTitle": "Edit task",
     "deleteAria": "Delete task",
     "confirmDelete": "Delete task “{name}” from {date}?",
-    "missingDescription": "Please enter a task description."
+    "missingDescription": "Please enter a task description.",
+    "transfer": "Transfer to work time",
+    "transferred": "transferred",
+    "transferredHint": "Transferred to work time."
   },
   "worktime": {
     "thisWeek": "This week",
     "ofTarget": "of {target}",
     "formTitle": "Add work time",
     "editTitle": "Edit entry from {date}",
+    "type": "Type",
     "date": "Date",
     "start": "Start",
     "end": "End",
@@ -47,7 +51,7 @@
     "endOpenHint": "If the end is not known yet, it can stay empty for today. Entries with an open end are only counted once the end is entered.",
     "entries": "Entries",
     "empty": "No work time yet.",
-    "emptyRange": "No entries in the last and next {count} days.",
+    "emptyRange": "No entries in the selected period.",
     "breakManual": "Break {duration} ({from}–{to})",
     "breakAuto": "Break {duration} (auto)",
     "breakAutoOpen": "Break (auto)",
@@ -72,7 +76,34 @@
     "openSince": "Work time open since {time}",
     "openOn": "Work time on {date} open",
     "enterEnd": "Enter end",
-    "vacation": "Vacation left {year}"
+    "vacation": "Vacation left {year}",
+    "types": {
+      "office": "Office",
+      "home": "Home office",
+      "travel": "Business trip",
+      "training": "Training",
+      "onCall": "On-call"
+    }
+  },
+  "quota": {
+    "title": "Home office",
+    "settingsTitle": "Home office quota",
+    "enable": "Show quota in the calendar",
+    "percent": "Share of home office in percent",
+    "kind": "Meaning",
+    "kindMax": "At most",
+    "kindMin": "At least",
+    "basis": "Measured in",
+    "basisHours": "Hours",
+    "basisDays": "Days",
+    "hint": "Applies per month, without absences. Everything except home office counts as office. Measured in days, a mixed day counts half each and on-call jobs are left out.",
+    "ofMax": "{share}% of max. {limit}%",
+    "ofMin": "{share}% of min. {limit}%",
+    "split": "{home} at home · {office} office",
+    "officeNeeded": "{amount} more office needed",
+    "officePossible": "{amount} more office possible",
+    "homeNeeded": "{amount} more at home needed",
+    "homePossible": "{amount} more at home possible"
   },
   "rest": {
     "label": "{hours}h rest period",
@@ -110,11 +141,13 @@
     "lists": "Lists",
     "taskListCount": "Show at most",
     "taskListHint": "Today's tasks are always shown and do not count. Older tasks are in the calendar.",
-    "workListDays": "Show entries",
-    "workListHint": "Applies to work time and absences, both back and ahead: with 7 days, the last and the next 7 days. Entries with an error always stay visible.",
+    "workListPast": "Past days",
+    "workListFuture": "Coming days",
+    "workListHint": "Applies to work time and absences. Today is always shown, and entries with an error always stay visible.",
     "taskCount": "{count} tasks",
     "listDays": "{count} days",
     "listAll": "All",
+    "listNone": "None",
     "converter": "Converter",
     "converterSum": "h:min ↔ decimal",
     "converterHm": "Hours and minutes",
@@ -136,7 +169,7 @@
     "restHint": "The rest period is shown in the “Work time” tab. Turn it off if no rest period rule applies in your country.",
     "breaks": "Breaks",
     "breaksAuto": "Deduct breaks automatically",
-    "breaksHint": "Rules add up when several thresholds are exceeded. If a break is entered manually, nothing is deducted automatically.",
+    "breaksHint": "Rules add up when several thresholds are exceeded. If a break is entered manually, nothing is deducted automatically. Gaps between several entries of a day count as a break.",
     "ruleFrom": "from",
     "ruleHoursAria": "from hours",
     "ruleMinutesAria": "Break minutes",
@@ -261,7 +294,8 @@
     "breakManual": "manual",
     "breakAuto": "automatic",
     "absence": "Absence",
-    "creditMinutes": "Credit (minutes)"
+    "creditMinutes": "Credit (minutes)",
+    "workType": "Type of work time"
   },
   "absence": {
     "formTitle": "Add absence",

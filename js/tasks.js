@@ -8,6 +8,7 @@ import { state } from "./state.js";
 import { loadTimer, saveTasks, saveTimer } from "./storage.js";
 import { confirmAction, renderList, showInfo } from "./ui.js";
 import { $, clockOf, esc, fmtDur, isoOf, pad2, todayISO } from "./util.js";
+import { transferTask } from "./worktime.js";
 
 const taskInput = $("taskInput");
 const startStopBtn = $("startStopBtn");
@@ -114,31 +115,48 @@ function deleteTask(id) {
 // Only the description of a finished task can be changed; start, stop and duration stay as recorded
 const taskEditModal = $("taskEditModal");
 const taskEditInput = $("taskEditInput");
+const taskTransferBtn = $("taskTransferBtn");
+const taskTransferHint = $("taskTransferHint");
 let editingTaskId = null;
+
+// A task can be transferred to work time, e.g. an on-call job. It stays in the list and is marked; once the
+// work time entry is deleted, it can be transferred again.
+const isTransferred = (entry) => "workId" in entry && state.work.some((e) => e.id === entry.workId);
 
 function editTask(entry) {
   editingTaskId = entry.id;
   taskEditInput.value = entry.task;
   $("taskEditMeta").textContent = `${taskTimeRange(entry)} · ${fmtDur(entry.durationMin)}`;
+  const transferred = isTransferred(entry);
+  taskTransferBtn.hidden = transferred;
+  taskTransferHint.hidden = !transferred;
   taskEditModal.showModal();
 }
 
+// Returns the task, or null if nothing was saved because the description is missing
 function saveTaskEdit() {
   const name = taskEditInput.value.trim();
   if (!name) {
     showInfo(t("tasks.missingDescription"));
-    return;
+    return null;
   }
   const entry = state.tasks.find((e) => e.id === editingTaskId);
   taskEditModal.close();
-  if (!entry || entry.task === name) return;
-  entry.task = name;
-  saveTasks();
-  refreshAll();
+  if (!entry) return null;
+  if (entry.task !== name) {
+    entry.task = name;
+    saveTasks();
+    refreshAll();
+  }
+  return entry;
 }
 
 $("taskEditCancelBtn").addEventListener("click", () => taskEditModal.close());
 $("taskEditSaveBtn").addEventListener("click", saveTaskEdit);
+taskTransferBtn.addEventListener("click", () => {
+  const entry = saveTaskEdit();
+  if (entry) transferTask(entry);
+});
 taskEditInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter") {
     e.preventDefault();
@@ -159,7 +177,7 @@ export function buildTaskRow(entry) {
     <span class="row-accent task"></span>
     <div class="list-row-main">
       <div class="list-row-title">${esc(entry.task)}</div>
-      <div class="list-row-meta">${esc(taskTimeRange(entry))}</div>
+      <div class="list-row-meta">${esc(taskTimeRange(entry))}${isTransferred(entry) ? ` · <span class="nowrap">${esc(t("tasks.transferred"))}</span>` : ""}</div>
     </div>
     <span class="list-row-value">${fmtDur(entry.durationMin)}</span>
     <button type="button" class="icon-btn" aria-label="${esc(t("tasks.editAria"))}">${icon("pencil")}</button>

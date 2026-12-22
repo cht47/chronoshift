@@ -3,6 +3,7 @@
 // Data format versions:
 //   1  up to app version 1.0.14: German field names (datum, beginn, wochensollstunden, …)
 //   2  since app version 1.1.0: English field names
+//   3  since app version 1.1.10: list setting workListDays split into workListPast and workListFuture
 //
 // To change the format, increase DATA_VERSION in config.js and add a step to STEPS that converts the
 // previous version. Steps run one after another, so data of any older version reaches the current one.
@@ -39,6 +40,11 @@ function settingsToV2(settings) {
   return result;
 }
 
+// The old number of days applied to both directions
+function settingsToV3({ workListDays, ...settings }) {
+  return workListDays === undefined ? settings : { ...settings, workListPast: workListDays, workListFuture: workListDays };
+}
+
 // STEPS[n] converts data of version n to version n + 1
 const STEPS = {
   1: ({ tasks, work, absences, settings }) => ({
@@ -49,6 +55,7 @@ const STEPS = {
     absences: mapObjects(absences, (a) => renameKeys(a, { datum: "date", typ: "type" })),
     settings: isPlainObject(settings) ? settingsToV2(settings) : settings,
   }),
+  2: (data) => ({ ...data, settings: isPlainObject(data.settings) ? settingsToV3(data.settings) : data.settings }),
 };
 
 export function migrateData(data, fromVersion) {

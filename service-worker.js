@@ -2,7 +2,7 @@
 // with the cache as fallback when offline or when the network takes too long.
 
 // Increase together with APP_VERSION in js/config.js on every release; a new version renews the cache
-const VERSION = "1.1.9";
+const VERSION = "1.1.10";
 const CACHE_NAME = `chronoshift-${VERSION}`;
 const NETWORK_TIMEOUT_MS = 3000;
 const SLOW_NETWORK_MS = 30000;
